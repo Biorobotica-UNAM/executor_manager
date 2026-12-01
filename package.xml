@@ -4,7 +4,7 @@
   <name>executor_manager</name>
   <version>0.0.1</version>
   <description>Action client for tasks execution</description>
-  <maintainer email="marco.soriano5102@comunidad.unam.mx">Marco Soriano</maintainer>
+  <maintainer email="joshuayz@comunidad.unam.mx">Joshua Martinez</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -20,6 +20,7 @@
   <!-- Interfaces -->
   <depend>executor_interfaces</depend>
   <depend>supervisor_executor_interfaces</depend>
+  <depend>navigation_manager</depend>
 
   <!-- Test -->
   <test_depend>ament_lint_auto</test_depend>
