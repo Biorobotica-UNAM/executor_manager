@@ -9,6 +9,11 @@
 #include "std_msgs/msg/empty.hpp"
 
 
+// ***** Own classes *****
+
+// ----- Execution controller -----
+#include "execution_controller/execution_controller.hpp"
+
 // ----- Action server for skills -----
 #include "executor_server/executor_server.hpp"
 

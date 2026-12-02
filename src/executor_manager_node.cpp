@@ -9,7 +9,8 @@ namespace executor_manager
             ExecutorNode() : Node("executor_manager_node"),
                              navigation_(*this),
                              hardware_(*this),
-                             executor_server(*this)
+                             executor_server_(*this),
+                             execution_controller_(*this)
             {
                 // ----- Subscription to an empty message -----
                 subcription_location_ = create_subscription<std_msgs::msg::Empty>(
@@ -35,7 +36,7 @@ namespace executor_manager
                     10, 
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
-                        RCLCPP_INFO(get_logger(), "Received start_navigation message.");
+                        RCLCPP_INFO(get_logger(), "Received start_torso_up message.");
                         send_torso_up();
                     });
                 
@@ -44,8 +45,17 @@ namespace executor_manager
                     10, 
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
-                        RCLCPP_INFO(get_logger(), "Received start_navigation message.");
+                        RCLCPP_INFO(get_logger(), "Received start_torso_down message.");
                         send_torso_down();
+                    });
+
+                subscription_controller_test_ = create_subscription<std_msgs::msg::Empty>(
+                    "start_thread", 
+                    10, 
+                    [this](std_msgs::msg::Empty::ConstSharedPtr msg)
+                    {
+                        RCLCPP_INFO(get_logger(), "Received start_threat message.");
+                        start_thread();
                     });
             }
 
@@ -69,9 +79,16 @@ namespace executor_manager
                 hardware_.moveArm();
             }
 
-        private:
-            executor_server::ExecutorServer executor_server;
+            void start_thread()
+            {
+                execution_controller_.start();
+            }
 
+        private:
+            executor_server::ExecutorServer executor_server_;
+
+            execution_controller::ExecutionController execution_controller_;
+            
             navigation_client::NavigationClient navigation_;
             hardware_client::HardwareClient hardware_;
 
@@ -79,6 +96,7 @@ namespace executor_manager
             rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subcription_pose_;
             rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_torso_up_;
             rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_torso_down_;
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_controller_test_;
     };
 
 }

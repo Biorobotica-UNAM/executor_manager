@@ -11,9 +11,10 @@ execution_controller::ExecutionController::ExecutionController(rclcpp::Node& nod
 // ----- Destructor -----
 execution_controller::ExecutionController::~ExecutionController()
 {
-    this->stop();
     if(node_ != nullptr && rclcpp::ok())
         RCLCPP_INFO(this->node_->get_logger(), "ExecutorManager -> Destroying controller hahaha >:) ");
+    this->stop();
+
 }
 
 // ----- Start threat funtion -----
@@ -36,8 +37,17 @@ void execution_controller::ExecutionController::run()
     int i = 0;
     while(this->running_)
     {
-        RCLCPP_INFO(this->node_->get_logger(), "ExecutorManager -> Controller dummy: %d", i);
-        i++;
+        if(i < 100)
+        {
+            RCLCPP_INFO(this->node_->get_logger(), "ExecutorManager -> Controller dummy: %d", i);
+            i++;
+        }
+        else
+        {
+            this -> running_ = false;
+            RCLCPP_INFO(this->node_->get_logger(), "ExecutorManager -> Controller dummy: end execution");
+        }
+        
     }
 }
 
