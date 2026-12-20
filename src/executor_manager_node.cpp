@@ -1,4 +1,4 @@
-// ----- Executor Manager Libraries -----
+// ----- Executor Manager Library -----
 #include "executor_manager/executor_manager.hpp"
 
 namespace executor_manager
@@ -10,25 +10,26 @@ namespace executor_manager
                              navigation_(*this),
                              hardware_(*this),
                              executor_server_(*this),
-                             execution_controller_(*this)
+                             event_handler_(),
+                             execution_controller_(*this, event_handler_)
             {
                 // ----- Subscription to an empty message -----
-                subcription_location_ = create_subscription<std_msgs::msg::Empty>(
+                subscription_location_ = create_subscription<std_msgs::msg::Empty>(
                     "start_navigation_location", 
                     10, 
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
                         RCLCPP_INFO(get_logger(), "Received start_navigation message.");
-                        send_navigation_goal_location();
+                        navigation_.callLocation("basket");
                     });
                 
-                subcription_pose_ = create_subscription<std_msgs::msg::Empty>(
+                subscription_pose_ = create_subscription<std_msgs::msg::Empty>(
                     "start_navigation_pose", 
                     10, 
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
                         RCLCPP_INFO(get_logger(), "Received start_navigation message.");
-                        send_navigation_goal_pose();
+                        navigation_.callPose(0.0, 0.0, 0.0);
                     });
 
                 subscription_torso_up_ = create_subscription<std_msgs::msg::Empty>(
@@ -37,7 +38,7 @@ namespace executor_manager
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
                         RCLCPP_INFO(get_logger(), "Received start_torso_up message.");
-                        send_torso_up();
+                        hardware_.moveTorso();
                     });
                 
                 subscription_torso_down_ = create_subscription<std_msgs::msg::Empty>(
@@ -46,57 +47,88 @@ namespace executor_manager
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
                         RCLCPP_INFO(get_logger(), "Received start_torso_down message.");
-                        send_torso_down();
+                        hardware_.moveArm();
                     });
 
                 subscription_controller_test_ = create_subscription<std_msgs::msg::Empty>(
-                    "start_thread", 
+                    "wakeup_thread", 
                     10, 
                     [this](std_msgs::msg::Empty::ConstSharedPtr msg)
                     {
-                        RCLCPP_INFO(get_logger(), "Received start_threat message.");
-                        start_thread();
+                        RCLCPP_INFO(get_logger(), "Received wakeup_thread message.");
+                        execution_controller_.wakeup();
                     });
-            }
 
-            void send_navigation_goal_location()
-            {
-                navigation_.callLocation("basket");
-            }
+                subscription_event_push_normal_ = create_subscription<std_msgs::msg::Empty>(
+                    "event_push_normal", 
+                    10, 
+                    [this](std_msgs::msg::Empty::ConstSharedPtr msg)
+                    {
+                        RCLCPP_INFO(get_logger(), "Received normal event push message.");
+                        event_handler::Event event;
+                        event.event_type = event_handler::EventType::OPERATION_ACCEPTED;
+                        event.priority = event_handler::Priority::NORMAL;
+                        event_handler_.push(event);
+                    });
 
-            void send_navigation_goal_pose()
-            {
-                navigation_.callPose(0.0, 0.0, 0.0);
-            }
+                subscription_event_push_high_ = create_subscription<std_msgs::msg::Empty>(
+                    "event_push_high", 
+                    10, 
+                    [this](std_msgs::msg::Empty::ConstSharedPtr msg)
+                    {
+                        RCLCPP_INFO(get_logger(), "Received high priority event push message.");
+                        event_handler::Event event;
+                        event.event_type = event_handler::EventType::CANCEL_REQUEST;
+                        event.priority = event_handler::Priority::HIGH;
+                        event_handler_.push(event);
+                    });
+                
+                subscription_event_get_top_ = create_subscription<std_msgs::msg::Empty>(
+                    "event_get_top", 
+                    10, 
+                    [this](std_msgs::msg::Empty::ConstSharedPtr msg)
+                    {
+                        RCLCPP_INFO(get_logger(), "Received event get-top message.");
+                        std::optional<event_handler::Event> top = event_handler_.get_top();
 
-            void send_torso_up()
-            {
-                hardware_.moveTorso();
-            }
+                        RCLCPP_INFO(get_logger(), "Event top: sequence: %d\tpriority: %d\t",top->sequence, top->priority);
+                    });
 
-            void send_torso_down()
-            {
-                hardware_.moveArm();
-            }
+                subscription_event_clear_ = create_subscription<std_msgs::msg::Empty>(
+                    "event_clear", 
+                    10, 
+                    [this](std_msgs::msg::Empty::ConstSharedPtr msg)
+                    {
+                        RCLCPP_INFO(get_logger(), "Received clear");
+                        event_handler_.clear();
+                    });
 
-            void start_thread()
-            {
+                // ----- Starting Thread -----
                 execution_controller_.start();
             }
 
         private:
             executor_server::ExecutorServer executor_server_;
-
-            execution_controller::ExecutionController execution_controller_;
             
             navigation_client::NavigationClient navigation_;
             hardware_client::HardwareClient hardware_;
 
-            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subcription_location_;
-            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subcription_pose_;
+            event_handler::EventHandler event_handler_;
+
+            execution_controller::ExecutionController execution_controller_;
+
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_location_;
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_pose_;
+
             rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_torso_up_;
             rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_torso_down_;
+
             rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_controller_test_;
+
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_event_push_normal_;
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_event_push_high_;
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_event_get_top_;
+            rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr subscription_event_clear_;
     };
 
 }

@@ -14,6 +14,7 @@ find_package(executor_interfaces REQUIRED)
 find_package(supervisor_executor_interfaces REQUIRED)
 find_package(navigation_manager REQUIRED)
 find_package(hardware_manager REQUIRED)
+
 # -----------------------------
 # Executable
 # -----------------------------
@@ -23,6 +24,7 @@ add_executable(executor_manager_node
     src/module_client/hardware_client.cpp
     src/executor_server/executor_server.cpp
     src/execution_controller/execution_controller.cpp
+    src/event_handler/event_handler.cpp
     )
 
 target_include_directories(executor_manager_node PRIVATE

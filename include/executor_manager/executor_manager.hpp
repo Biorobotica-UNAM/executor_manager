@@ -14,6 +14,9 @@
 // ----- Execution controller -----
 #include "execution_controller/execution_controller.hpp"
 
+// ----- Event Handler -----
+#include "event_handler/event_handler.hpp"
+
 // ----- Action server for skills -----
 #include "executor_server/executor_server.hpp"
 
@@ -27,6 +30,7 @@
 #include <sstream>
 #include <algorithm>
 #include <chrono>
+#include <optional>
 
 namespace executor_manager
 {
